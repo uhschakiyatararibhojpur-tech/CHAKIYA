@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UHS Chakiya | Class 9 QR Attendance Scanner</title>
+<style>
+:root{--navy:#123c69;--teal:#0f766e;--ink:#172b4d;--muted:#64748b;--line:#dbe4ef;--bg:#eef3f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#123c69,#0f766e);color:#fff;padding:22px 16px;text-align:center}header h1{margin:0;font-size:23px}header p{margin:7px 0 0;font-size:14px}
+main{max-width:1050px;margin:22px auto;padding:0 14px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 4px 16px #0f172a0c}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.field{padding:12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;min-width:180px}
+button{border:0;border-radius:9px;background:var(--teal);color:#fff;padding:12px 16px;font-weight:700;font-size:15px;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:var(--navy)}.danger{background:#b91c1c}.muted{color:var(--muted);font-size:13px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:#f1f5f9;border-radius:12px;padding:14px}.stat span{display:block;color:var(--muted);font-size:13px}.stat strong{display:block;font-size:27px;color:var(--teal);margin-top:5px}
+.layout{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}#video{width:100%;max-height:420px;background:#0b1220;border-radius:12px;display:block;object-fit:cover}.camera-placeholder{min-height:230px;display:grid;place-items:center;text-align:center;background:#0f172a;color:#e2e8f0;border-radius:12px;padding:20px}.result{min-height:230px;display:flex;flex-direction:column;justify-content:center}.result h2{margin:6px 0 12px;color:var(--navy)}.resultline{padding:8px 0;border-bottom:1px solid var(--line)}.status{display:inline-block;margin-top:12px;border-radius:20px;padding:8px 14px;font-weight:700;background:#dcfce7;color:#166534}.duplicate{background:#fef3c7;color:#92400e}.error{background:#fee2e2;color:#991b1b}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:#f1f5f9}.present{color:#15803d;font-weight:bold}.notice{padding:12px;border-radius:10px;background:#eff6ff;color:#1e40af;margin-top:10px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}header h1{font-size:19px}.panel{padding:14px}}
+</style>
+<script src="https://unpkg.com/@zxing/browser@0.1.5"></script>
+</head>
+<body>
+<header><h1>UHS CHAKIYA TARARI BHOJPUR</h1><p>कक्षा 9 — QR आधारित शिक्षक उपस्थिति प्रणाली</p></header>
+<main>
+  <section class="panel" id="loginPanel">
+    <h2>शिक्षक लॉगिन</h2>
+    <p class="muted">कृपया शिक्षक PIN डालकर उपस्थिति स्कैनर खोलें। कैमरा इस सुरक्षित GitHub Pages पेज पर खुलेगा।</p>
+    <div class="row"><input class="field" id="pin" type="password" inputmode="numeric" placeholder="Teacher PIN"><button id="loginBtn" onclick="login()">लॉगिन करें</button></div>
+    <p id="loginMsg" class="muted"></p>
+  </section>
+  <section id="appPanel" style="display:none">
+    <section class="panel">
+      <div class="row"><div><h2 style="margin:0">आज की उपस्थिति</h2><p class="muted" id="todayLabel"></p></div><button class="danger" style="flex:0 0 auto" onclick="logout()">Logout</button></div>
+      <div class="stats"><div class="stat"><span>कुल विद्यार्थी</span><strong id="total">0</strong></div><div class="stat"><span>उपस्थित</span><strong id="present">0</strong></div><div class="stat"><span>अनुपस्थित</span><strong id="absent">0</strong></div><div class="stat"><span>उपस्थिति</span><strong id="percent">0%</strong></div></div>
+    </section>
+    <div class="layout">
+      <section class="panel"><h2 style="margin-top:0">📷 QR कोड स्कैन करें</h2>
+        <div id="cameraArea"><div class="camera-placeholder" id="cameraPlaceholder">कैमरा शुरू करने के लिए नीचे बटन दबाएँ।<br>ब्राउज़र पूछे तो Camera → Allow चुनें।</div></div>
+        <div class="row" style="margin-top:12px"><button id="startBtn" onclick="startCamera()">कैमरा शुरू करें</button><button id="stopBtn" class="danger" onclick="stopCamera()" disabled>कैमरा बंद करें</button></div>
+        <p class="muted">मोबाइल पर पीछे वाला कैमरा उपयोग होगा। QR कोड को फ्रेम के बीच में रखें।</p>
+        <div class="notice">कैमरा अनुमति न मिले तो Chrome में साइट सेटिंग्स खोलकर Camera को Allow करें और पेज Reload करें।</div>
+      </section>
+      <section class="panel result" id="result"><div style="font-size:42px">🎫</div><h2>स्कैन की प्रतीक्षा</h2><p class="muted">विद्यार्थी का QR स्कैन करने पर नाम, रोल नंबर और उपस्थिति यहाँ दिखेगी।</p></section>
+    </div>
+    <section class="panel"><div class="row"><div><h2 style="margin:0">आज की स्कैन सूची</h2><p class="muted">स्कैन होने के बाद सूची अपने-आप अपडेट होगी।</p></div><button class="secondary" style="flex:0 0 auto" onclick="refreshData()">Refresh</button></div>
+      <div class="tablewrap"><table><thead><tr><th>Roll</th><th>Student</th><th>Section</th><th>Time</th><th>Status</th></tr></thead><tbody id="attendanceRows"><tr><td colspan="5">कोई रिकॉर्ड नहीं।</td></tr></tbody></table></div>
+    </section>
+  </section>
+</main>
+<script>
+const API_URL = new URLSearchParams(location.search).get('api');
+let token = sessionStorage.getItem('c9_teacher_token') || '';
+let controls = null, busy = false, lastCode = '', lastAt = 0;
+function api(action, params={}) {
+  return new Promise((resolve,reject)=>{
+    if(!API_URL){reject(new Error('Class 9 Apps Script API URL missing. Admit Card page से scanner खोलें।'));return;}
+    const cb='c9cb_'+Date.now()+'_'+Math.floor(Math.random()*1e6);
+    const script=document.createElement('script');
+    const q=new URLSearchParams({api:'1',action,callback:cb,...params});
+    const timer=setTimeout(()=>{cleanup();reject(new Error('Server response timeout. Apps Script deployment/API जाँचें।'));},20000);
+    function cleanup(){clearTimeout(timer);try{delete window[cb]}catch(e){window[cb]=undefined}script.remove();}
+    window[cb]=(data)=>{cleanup();resolve(data)};
+    script.onerror=()=>{cleanup();reject(new Error('Apps Script API load नहीं हुआ। Deployment access जाँचें।'))};
+    script.src=API_URL+(API_URL.includes('?')?'&':'?')+q.toString();
+    document.body.appendChild(script);
+  });
+}
+async function login(){
+  const pin=document.getElementById('pin').value.trim(); if(!pin){document.getElementById('loginMsg').textContent='Teacher PIN डालें।';return;}
+  const b=document.getElementById('loginBtn');b.disabled=true;document.getElementById('loginMsg').textContent='लॉगिन जाँच रहे हैं...';
+  try{const r=await api('login',{pin});if(!r.success)throw new Error(r.message||'Login failed');token=r.token;sessionStorage.setItem('c9_teacher_token',token);document.getElementById('loginPanel').style.display='none';document.getElementById('appPanel').style.display='block';await refreshData();}
+  catch(e){document.getElementById('loginMsg').textContent=e.message;}finally{b.disabled=false;}
+}
+async function logout(){stopCamera();try{await api('logout',{token})}catch(e){}token='';sessionStorage.removeItem('c9_teacher_token');document.getElementById('appPanel').style.display='none';document.getElementById('loginPanel').style.display='block';}
+async function refreshData(){if(!token)return;try{const [s,a]=await Promise.all([api('summary',{token}),api('attendance',{token})]);if(!s.success)throw new Error(s.message||'Session expired');document.getElementById('todayLabel').textContent='दिनांक: '+s.date;document.getElementById('total').textContent=s.totalStudents;document.getElementById('present').textContent=s.present;document.getElementById('absent').textContent=s.absent;document.getElementById('percent').textContent=s.percentage+'%';renderRows(a.attendance||[]);}catch(e){showResult('❌','डेटा लोड नहीं हुआ',e.message,'error');}}
+function renderRows(rows){const body=document.getElementById('attendanceRows');if(!rows.length){body.innerHTML='<tr><td colspan="5">अभी तक कोई उपस्थिति दर्ज नहीं हुई।</td></tr>';return;}body.innerHTML=rows.slice().reverse().map(r=>`<tr><td>${esc(r.rollNo)}</td><td>${esc(r.studentName)}</td><td>${esc(r.section)}</td><td>${esc(r.scanTime||'-')}</td><td class="present">PRESENT</td></tr>`).join('');}
+function showResult(icon,title,msg,kind=''){document.getElementById('result').innerHTML=`<div style="font-size:42px">${icon}</div><h2>${esc(title)}</h2><p class="status ${kind==='duplicate'?'duplicate':kind==='error'?'error':''}">${esc(msg)}</p>`;}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function handleScan(code){if(busy||!code)return;busy=true;stopCamera();showResult('⏳','QR जाँच हो रही है...',code);
+  try{const r=await api('scan',{token,barcode:code});if(!r.success){showResult('❌','QR मान्य नहीं है',r.message||'Student not found','error');}else{const s=r.student||{};const dup=!!r.duplicate;document.getElementById('result').innerHTML=`<div style="font-size:44px">${dup?'⚠️':'✅'}</div><h2>${esc(r.message)}</h2><div class="resultline"><b>विद्यार्थी:</b> ${esc(s.studentName)}</div><div class="resultline"><b>Roll No.:</b> ${esc(s.rollNo)}</div><div class="resultline"><b>पिता का नाम:</b> ${esc(s.fatherName)}</div><div class="resultline"><b>वर्ग:</b> ${esc(s.section)}</div><div class="resultline"><b>Student ID:</b> ${esc(s.studentID)}</div><div class="resultline"><b>समय:</b> ${esc(r.scanTime||'-')}</div><span class="status ${dup?'duplicate':''}">${dup?'पहले से उपस्थित':'उपस्थिति सफलतापूर्वक दर्ज'}</span>`;await refreshData();}}
+  catch(e){showResult('❌','स्कैन असफल',e.message,'error');}
+  finally{setTimeout(()=>{busy=false;},900);}
+}
+async function startCamera(){if(controls)return;if(!window.ZXingBrowser){showResult('❌','Scanner library नहीं मिली','Internet चालू करें और पेज reload करें।','error');return;}
+  document.getElementById('startBtn').disabled=true;document.getElementById('stopBtn').disabled=false;
+  const area=document.getElementById('cameraArea');area.innerHTML='<video id="qrVideo" playsinline muted style="width:100%;max-height:420px;background:#111;border-radius:12px"></video>';
+  try{const reader=new ZXingBrowser.BrowserQRCodeReader();controls=await reader.decodeFromVideoDevice(undefined,document.getElementById('qrVideo'),(result,error)=>{if(result){const code=result.getText();const now=Date.now();if(code&&(code!==lastCode||now-lastAt>2500)){lastCode=code;lastAt=now;handleScan(code);}}});}
+  catch(e){controls=null;document.getElementById('startBtn').disabled=false;document.getElementById('stopBtn').disabled=true;area.innerHTML='<div class="camera-placeholder">कैमरा शुरू नहीं हो सका। Chrome में Camera permission Allow करें।</div>';showResult('❌','Camera error',e.message||String(e),'error');}
+}
+function stopCamera(){if(controls){try{controls.stop()}catch(e){}controls=null;}const s=document.getElementById('startBtn'),t=document.getElementById('stopBtn');if(s)s.disabled=false;if(t)t.disabled=true;const a=document.getElementById('cameraArea');if(a&&!a.querySelector('video'))a.innerHTML='<div class="camera-placeholder">कैमरा बंद है। अगला QR स्कैन करने के लिए कैमरा शुरू करें।</div>';else if(a&&a.querySelector('video')){a.innerHTML='<div class="camera-placeholder">कैमरा बंद है। अगला QR स्कैन करने के लिए कैमरा शुरू करें।</div>';}}
+if(token){api('summary',{token}).then(r=>{if(r&&r.success){document.getElementById('loginPanel').style.display='none';document.getElementById('appPanel').style.display='block';refreshData();}else{token='';sessionStorage.removeItem('c9_teacher_token');}}).catch(()=>{});}
+</script>
+</body>
+</html>
