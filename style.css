@@ -4346,3 +4346,33 @@ body {
         display: block !important;
     }
 }
+
+/* STUDENT INFORMATION NAVBAR */
+.navbar .nav-container > a[href*="AKfycbwTVwCZAkI94"] {
+    background: linear-gradient(135deg, #087f5b, #00a896);
+    color: #ffffff !important;
+    font-weight: 700;
+    padding: 11px 15px;
+    border-radius: 7px;
+    margin: 3px 5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.3s ease;
+    box-shadow: 0 3px 10px rgba(0, 128, 100, 0.20);
+}
+
+.navbar .nav-container > a[href*="AKfycbwTVwCZAkI94"]:hover {
+    background: linear-gradient(135deg, #f0a500, #ff7900);
+    color: #ffffff !important;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2);
+}
+
+/* MOBILE RESPONSIVE */
+@media (max-width: 768px) {
+    .navbar .nav-container > a[href*="AKfycbwTVwCZAkI94"] {
+        margin: 5px 0;
+        justify-content: center;
+    }
+}
